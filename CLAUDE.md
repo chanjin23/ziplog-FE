@@ -2,7 +2,7 @@
 
 ziplog 의 프론트엔드. 서울 지역별 실거래가(매매·전세·월세)를 지도·목록·카드로 보여 주는 SPA.
 
-- 현재 단계: **데모만 있음** (`demo/`, 단일 HTML). 실제 앱(Vite + React + TS)은 미착수. BE API 도 미구현
+- 현재 단계: **앱 스켈레톤** (라우트·필터·API 훅·MSW). 화면은 `/map` 순위 목록만 동작하고 나머지는 자리만 있다. BE API 는 미구현이라 `dev:mock` 으로 개발
 - 스택: Vite, React, TypeScript(strict), React Router, TanStack Query, Tailwind CSS v4, d3-geo, MSW(개발용). Node 24, npm
 - 결정 근거·대안: `docs/TRD.md` (결정 FE1~, 열린 이슈 FE-O1~)
 
@@ -20,17 +20,37 @@ PRD·API 문서는 **BE 레포에만** 있다. 복사하지 말고 아래 경로
 
 ID 접두사가 문서마다 다르다: PRD 기능 `F1~`, BE TRD `A1~`, API `API1~`, FE TRD `FE1~`.
 
+## 폴더
+
+| 경로 | 내용 |
+|---|---|
+| `src/api/` | `client.ts`(fetch 래퍼·`ApiError`), `types.ts`(API.md 타입), `queries.ts`(엔드포인트별 쿼리 훅), `meta.ts`(`useMeta`) |
+| `src/lib/` | 순수 함수 + 테스트: `filters`(URL ↔ 필터), `format`(금액), `colorBins`(지도 색 구간), `sort` |
+| `src/features/` | 화면 간 공유 덩어리. `filters/useFilters` |
+| `src/components/` | 공용 UI: `AppLayout`, `FilterBar`, `Chip`, `QueryState`(로딩·에러·404), `MetaGate`, `RouteError` |
+| `src/pages/` | 라우트 하나당 하나. 라우트 정의는 `src/router.tsx` |
+| `src/mocks/` | MSW 핸들러 + 가짜 데이터 (`data/regions.json` 은 데모에서 추출한 실제 법정동) |
+| `public/geo/` | 구·동 경계 GeoJSON 자리 (FE-O1) |
+
 ## 명령어
 
 ```bash
-# 현재 (데모)
-python -m http.server 5180 --directory demo   # → http://127.0.0.1:5180
-
-# 앱 초기 설정 후 (예정, TRD §1.3)
-npm run dev:mock     # MSW 가짜 데이터로 개발 (BE 없이)
-npm run dev          # Vite 프록시 → ziplog-api (VITE_API_PROXY_TARGET, 기본 http://localhost:8080)
-npm run lint && npm run typecheck && npm run test && npm run build
+npm ci                # 의존성 설치 (Node 24, .nvmrc)
+npm run dev:mock      # MSW 가짜 데이터로 개발 (BE 없이) → http://localhost:5173
+npm run dev           # Vite 프록시 → ziplog-api (VITE_API_PROXY_TARGET, 기본 http://localhost:8080)
+npm run lint && npm run typecheck && npm run test && npm run build   # CI 와 같은 검사
+npm run format        # Prettier 로 정리
+python -m http.server 5180 --directory demo   # 데모 → http://127.0.0.1:5180
 ```
+
+- 환경 변수는 `.env` (`.env.sample` 복사). 지금은 `VITE_API_PROXY_TARGET` 하나
+- `dev:mock` 은 `vite --mode mock` 이다. MSW 핸들러가 없는 API 는 `501 MOCK-501` 로 응답한다
+- 이 PC 는 Windows **Smart App Control** 이 rolldown(Vite 8 번들러) 네이티브 바이너리를 막는다 ("Cannot find native binding"). WASM 바인딩을 `node_modules` 에만 풀어 쓴다. **`npm ci`·`npm install` 뒤마다 다시** 한다 (`package.json`·lock 은 건드리지 않음, 버전은 `node_modules/rolldown/package.json` 과 맞춘다):
+  ```bash
+  V=$(node -p "require('rolldown/package.json').version") && npm pack @rolldown/binding-wasm32-wasi@$V --pack-destination /tmp \
+    && mkdir -p node_modules/@rolldown/binding-wasm32-wasi \
+    && tar -xzf /tmp/rolldown-binding-wasm32-wasi-$V.tgz -C node_modules/@rolldown/binding-wasm32-wasi --strip-components=1
+  ```
 
 ## 코드 규칙
 
@@ -44,7 +64,7 @@ npm run lint && npm run typecheck && npm run test && npm run build
 - API 응답 타입은 `src/api/types.ts` 에 `API.md` 와 같은 이름으로 둔다. **API.md 가 바뀌면 같은 작업에서** 타입과 MSW 핸들러(`src/mocks/`)를 함께 고친다
 - 지도·차트는 SVG 직접 구현 (d3-geo 는 투영·경로 계산에만). 지도 타일·차트 라이브러리를 추가하지 않는다
 - 접근성: 키보드 조작, 지도·차트에 `aria-label` + 같은 정보의 목록·표, 색만으로 정보를 전달하지 않는다
-- 테스트는 Vitest 로 `src/lib/` 순수 함수만 (필터, 색 구간, 포맷)
+- 테스트는 Vitest 로 `src/lib/` 순수 함수만 (필터, 색 구간, 포맷, 정렬). 파일은 옆에 `*.test.ts`
 - `demo/` 는 참고용이다. 수정하지 않고 빌드·린트 대상에서 뺀다
 - 기술 결정을 바꾸거나 새로 하면 `docs/TRD.md` 결정 표와 열린 이슈를 **같은 작업에서** 갱신한다
 
@@ -52,10 +72,24 @@ npm run lint && npm run typecheck && npm run test && npm run build
 
 - `main` 에 직접 커밋하지 않는다. `feat/…`, `fix/…`, `docs/…`, `chore/…` 브랜치에서 작업 (이슈가 있으면 `feat/#12-설명`)
 - 커밋 메시지: `type: 한글 요약` (`feat` / `fix` / `docs` / `chore` / `refactor` / `test`), 이슈가 있으면 `type: #12 한글 요약`. 본문에 변경 요점
-- PR 본문은 `.github/PULL_REQUEST_TEMPLATE.md` 형식을 따른다 (앱 초기 설정 PR 에서 추가 예정). PR 마다 CI 가 `npm ci → lint → typecheck → test → build` 를 돌린다
+- PR 본문은 `.github/PULL_REQUEST_TEMPLATE.md` 형식을 따른다. PR 마다 CI(`.github/workflows/pull-request.yml`)가 `npm ci → lint → typecheck → test → build` 를 돌린다
 - PR 은 `gh pr create --base main` 으로 만들고 **merge commit** (`gh pr merge --merge`) 으로 머지
 - **커밋·푸시·PR 은 요청받았을 때만** 한다
 - `.env*` (`.env.sample` 제외) 는 커밋하지 않는다
+
+## 콜드스타트 (새 세션·`/clear` 직후)
+
+1. `git status` 로 브랜치 확인. `main` 이면 작업 브랜치부터 만든다
+2. 작업과 관련된 문서만 읽는다: 화면·기능 → BE `docs/PRD.md`, API 호출·타입 → BE `docs/API.md`, 구조·라이브러리 → `docs/TRD.md`, 화면 구성·필터·URL → `demo/`
+3. API 연동 작업이면 `git -C ../ziplog-BE log -3 -- docs/API.md` 로 계약 변경 여부를 본다. 바뀌었으면 `src/api/types.ts`·`src/mocks/` 부터 맞춘다
+4. `node_modules` 가 없거나 `package-lock.json` 이 바뀌었으면 `npm ci`
+
+## 검증 체크 (완료 보고 전)
+
+- 직접 실행해서 확인한다. 최소 `npm run lint && npm run typecheck && npm run test && npm run build` 통과
+- 화면을 바꿨으면 `npm run dev:mock` 으로 띄워 브라우저에서 확인한다: 필터 변경 → URL 반영, 새로고침·뒤로가기 시 복원, 키보드 조작, 콘솔 에러 없음, "거래 없음"·표본 부족·신고 진행 중 표시
+- 보고에 실행한 명령과 결과를 적고, 확인하지 못한 것은 "미검증"으로 밝힌다
+- 통과시키려고 테스트를 고치거나 건너뛰지 않는다. `any`·`@ts-ignore`·`eslint-disable` 로 우회하지 않는다
 
 ## 먼저 확인받을 작업
 

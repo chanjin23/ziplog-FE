@@ -2,7 +2,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 상태 | Draft (아키텍처 결정 절만 작성) |
+| 상태 | Draft (아키텍처 결정 절만 작성). 앱 스켈레톤 반영 (2026-12-09) |
 | 작성일 | 2026-12-08 |
 | 범위 | FE 앱 구조, 빌드·개발 환경, 라우팅·상태 관리, API 연동, 지도·차트, 품질 기준 |
 | 스택 | Vite + React + TypeScript / React Router / TanStack Query / Tailwind CSS v4 / d3-geo / MSW(개발용) |
@@ -36,12 +36,15 @@ flowchart LR
 ziplog-FE/
 ├── demo/            단일 HTML 데모 (참고용, 빌드·린트 대상 아님)
 ├── docs/            TRD (이 문서)
-├── public/          정적 파일: 경계 GeoJSON, mockServiceWorker.js
+├── public/          정적 파일: 경계 GeoJSON(geo/), mockServiceWorker.js
 └── src/
-    ├── api/         fetch 래퍼, ApiError, types.ts, 엔드포인트별 query 훅
+    ├── main.tsx     MSW(mock 모드) → App
+    ├── App.tsx      QueryClient → MetaGate → RouterProvider
+    ├── router.tsx   라우트 정의 (FE4)
+    ├── api/         client.ts(fetch 래퍼, ApiError), types.ts, queries.ts(엔드포인트별 query 훅), meta.ts
     ├── pages/       라우트 하나당 하나 (Landing, Map, Gu, Dong, Building, Budget, NotFound)
-    ├── components/  공용 UI (Chip, Segmented, Card, FilterBar, Breadcrumb ...)
-    ├── features/    화면 간 공유하는 덩어리 (map, trend, deal-cards, ref-info ...)
+    ├── components/  공용 UI (AppLayout, FilterBar, Chip, QueryState, MetaGate, RouteError ...)
+    ├── features/    화면 간 공유하는 덩어리 (filters, map, trend, deal-cards, ref-info ...)
     ├── lib/         순수 함수 (filters, format, colorBins)
     └── mocks/       MSW 핸들러 + 가짜 데이터
 ```
@@ -60,12 +63,12 @@ ziplog-FE/
 | FE8 | API 타입은 `API.md` 를 보고 **수동 작성** (`src/api/types.ts`). 런타임 검증(zod 등)은 MVP 에서 하지 않는다 | BE 에 OpenAPI 가 없다. 응답 객체가 십여 개라 손으로 관리할 만하다. 자동 생성 전환은 FE-O2 |
 | FE9 | **한글 라벨·설정값은 `/api/meta` 에서만** 받는다 (크기 구간, 보증금 구간, 전세가율 기준, 기본 금리, 표본 부족 기준). 앱 시작 시 meta 를 먼저 받고, 그동안 로딩 화면을 보인다 | API8, PRD §9 "설정으로 관리". FE 에 하드코딩하면 BE 설정 변경이 FE 배포를 요구한다 |
 | FE10 | 집계·판정은 **서버 값을 그대로 표시**한다. 중위가, 표본 부족(`sampleShortage`), 전세가율 단계(`level`), 신고 진행 중(`reporting`)을 FE 에서 다시 계산하지 않는다. 지도 색 구간(분위수)과 정렬만 FE 가 한다 | API4·API5. 기준이 두 곳에 있으면 어긋난다 |
-| FE11 | BE 없이 개발할 때는 **MSW** 로 `API.md` 응답을 흉내 낸다. 가짜 데이터는 데모의 `buildData()`·집계 함수를 `src/mocks/` 로 옮긴다. `npm run dev:mock` (`VITE_API_MOCK=1`) 일 때만 동적 import 로 켜서 운영 번들에 들어가지 않는다 | BE API 가 아직 미구현이다. 핸들러가 API 계약대로 응답하면 BE 완성 후 프록시 모드로 바꾸기만 하면 된다 |
+| FE11 | BE 없이 개발할 때는 **MSW** 로 `API.md` 응답을 흉내 낸다. 가짜 데이터는 데모의 `buildData()`·집계 함수를 `src/mocks/` 로 옮긴다. `npm run dev:mock` (`vite --mode mock`, `import.meta.env.MODE === 'mock'`) 일 때만 동적 import 로 켜서 운영 번들에 들어가지 않는다. 핸들러가 없는 API 는 `501 MOCK-501` | BE API 가 아직 미구현이다. 핸들러가 API 계약대로 응답하면 BE 완성 후 프록시 모드로 바꾸기만 하면 된다. 환경 변수 대신 모드로 켜면 `.env.mock` 파일(커밋 금지 대상)이나 OS 별 환경 변수 설정 도구(cross-env)가 필요 없다 |
 | FE12 | 지도는 **d3-geo 로 그리는 SVG 단계구분도**. 경계 GeoJSON(용량이 크면 TopoJSON)은 `public/geo/` 에 정적 파일로 둔다. 색 5단계·표본 부족 해칭·범례·툴팁은 데모 `TileMap` 로직을 옮긴다. Leaflet·MapLibre 는 쓰지 않는다 | PRD 비목표 "지도 타일·핀 없음", §9 "경계 GeoJSON 은 정적 파일", API12 "GeoJSON 은 API 가 주지 않음". 출처·라이선스는 FE-O1 |
 | FE13 | 차트는 **SVG 직접 구현**을 유지한다 (`Trend` 24개월 추이선). 차트 라이브러리는 쓰지 않는다 | 차트가 하나뿐이고, 마지막 달 "신고 진행 중" 점선·회색 구간은 라이브러리로 하면 오히려 손이 많이 간다. 종류가 늘면 다시 검토 |
 | FE14 | 스타일은 **Tailwind CSS v4** (Vite 플러그인, CSS 우선 설정). 데모의 `brand` 색, `--seq-1..5`, `--nodata` 는 `@theme` 토큰으로 옮긴다. 아이콘은 **lucide-react**, 폰트는 **Pretendard**. 컴포넌트 라이브러리(shadcn 등)는 쓰지 않는다 | 필요한 UI 가 Chip·Segmented·Card 수준이라 데모 컴포넌트를 옮기는 게 빠르다 |
 | FE15 | 폴더 구조는 §1.1 트리 (`api/` `pages/` `components/` `features/` `lib/` `mocks/`). FSD 같은 엄격한 계층 구조는 쓰지 않는다 | 1인·화면 7개 규모 |
-| FE16 | 품질 도구는 **ESLint(flat config) + Prettier**. 테스트는 **Vitest 로 `src/lib/` 순수 함수만** (필터 파싱·직렬화, 색 구간, 금액 포맷). 컴포넌트 테스트·E2E 는 MVP 에서 하지 않는다 | URL 규칙이 깨지면 공유 링크가 깨진다. 비용 대비 가장 효과가 큰 곳만 테스트한다. 확대는 FE-O3 |
+| FE16 | 품질 도구는 **ESLint(flat config) + Prettier**. 테스트는 **Vitest 로 `src/lib/` 순수 함수만** (필터 파싱·직렬화, 색 구간, 금액 포맷, 정렬). 컴포넌트 테스트·E2E 는 MVP 에서 하지 않는다. 컴포넌트의 `fetch` 직접 호출은 ESLint `no-restricted-globals` 로 막는다 (`src/api/client.ts` 만 예외) | URL 규칙이 깨지면 공유 링크가 깨진다. 비용 대비 가장 효과가 큰 곳만 테스트한다. 확대는 FE-O3 |
 | FE17 | 에러는 코드별로 처리한다 (§1.6). 화면 전체를 덮는 에러 경계는 최상위에 하나만 둔다 | 404 와 조건 오류와 일시 장애는 사용자가 할 수 있는 행동이 다르다 |
 | FE18 | 브라우저는 **Vite 기본 대상**(에버그린 브라우저, 모바일 Safari 포함). 접근성 최소 기준: 키보드로 모든 화면 조작, 지도·차트에 `aria-label` 과 같은 정보를 담은 목록·표 제공, 색만으로 정보를 전달하지 않기(표본 부족은 해칭 + 라벨), `prefers-reduced-motion` 존중 | PRD 에 기준이 없다. 데모가 이미 지킨 수준을 기준선으로 삼는다 |
 | FE19 | 운영용 재수집 화면은 **MVP 범위 밖** | PRD 에 해당 화면이 없고, BE TRD §1.3 도 수동 재수집 API 를 인증과 함께 2차 개발로 둔다. 2차에서 어디에 둘지는 FE-O4 |
@@ -76,7 +79,7 @@ ziplog-FE/
 
 **앱 기동**
 
-1. `main.tsx`: `VITE_API_MOCK=1` 이면 MSW 워커를 먼저 기동한다
+1. `main.tsx`: mock 모드(`npm run dev:mock`)면 MSW 워커를 먼저 기동한다
 2. `/api/meta` 조회 → 끝날 때까지 로딩 화면. 실패하면 "다시 시도" 화면 (meta 없이는 라벨을 그릴 수 없다)
 3. 라우터 렌더링 → 화면별 쿼리 실행
 
@@ -173,7 +176,7 @@ sequenceDiagram
 | `rate` | 숫자 (%) | meta 의 기본 금리 | `monthly-costs` 호출에만 쓴다 |
 | `sort` | `high` / `low` / `count` | `high` | |
 
-`/budget` 전용 키는 `bt`(기본 `wolse`), `maxPrice`, `maxDep`, `maxRent`, `bsort`(기본 `count`) 다. API 호출 시 이름을 바꾼다: `bt→deal`, `maxDep→maxDeposit`, `bsort→sort` (API.md 4.13). 기본 금액은 데모 값(60000 / 전세 25000·그 외 3000 / 60)이고, meta 로 옮길지는 API 설계와 맞춘다.
+`/budget` 전용 키는 `bt`(기본 `wolse`), `maxPrice`, `maxDep`, `maxRent`, `bsort`(기본 `count`) 다. API 호출 시 이름을 바꾼다: `bt→deal`, `maxDep→maxDeposit`, `bsort→sort` (API.md 4.13). 기본 금액은 `/api/meta` 의 `budgetDefaults` 다 (API.md 5.1). 보증금 기본값은 `bt` 에 따라 다르다 (전세 `jeonseMaxDeposit`, 월세 `wolseMaxDeposit`). 기본값이면 URL 에서 생략한다.
 
 ### 1.6 에러 처리
 
@@ -202,9 +205,10 @@ sequenceDiagram
 | FE-O4 | 2차 관리자 기능(수동 재수집, BE TRD §1.3) 화면을 이 SPA 에 둘지 별도로 둘지 | 2차 인증 설계 시 |
 | FE-O5 | `demo/` 를 출시 시 삭제할지 | MVP 출시 시 |
 | FE-O6 | 검색 노출(SEO)이 필요해질 경우 사전 렌더링 방식 | 출시 후 유입 경로 확인 (분석은 PRD 상 2차) |
-| FE-O7 | `/budget` 기본 금액을 meta 로 옮길지 | API 설계 확정 시 |
+| ~~FE-O7~~ | ~~`/budget` 기본 금액을 meta 로 옮길지~~ | **해결**: API.md 5.1 `budgetDefaults` 로 받는다 (§1.5) |
 
 ### 1.9 후속 반영
 
 - **BE 레포** (이 작업에서는 수정하지 않음): `docs/PRD.md`·`docs/TRD.md` 의 "관련 문서" 에 FE TRD 링크 추가
-- **앱 초기 설정 PR** (`chore/init-app`): Vite·TS·ESLint·Prettier·Vitest·Tailwind 설정, `.nvmrc`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/workflows/pull-request.yml`, `CLAUDE.md` 명령어 절 갱신
+- ~~**앱 초기 설정 PR** (`chore/init-app`)~~ 반영: Vite·TS·ESLint·Prettier·Vitest·Tailwind 설정, `.nvmrc`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/workflows/pull-request.yml`, `CLAUDE.md` 명령어 절, 앱 스켈레톤(라우트·필터·API 훅·MSW meta/구 목록/동 검색)
+- **다음**: 화면별 구현과 MSW 가짜 데이터 확장(데모 `buildData()` 이식), `docs/screens.md` 작성 (§1.7), d3-geo 는 지도 구현 때 설치

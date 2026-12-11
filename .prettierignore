@@ -1,0 +1,9 @@
+demo/
+dist/
+coverage/
+public/mockServiceWorker.js
+package-lock.json
+*.md
+
+# demo/regions.js 에서 추출한 법정동 목록 (구 하나당 한 줄)
+src/mocks/data/regions.json
