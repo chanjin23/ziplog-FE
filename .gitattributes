@@ -1,0 +1,5 @@
+# 줄바꿈은 LF 로 고정한다 (Prettier endOfLine: lf, Windows core.autocrlf 대비)
+* text=auto eol=lf
+*.woff2 binary
+*.png binary
+*.ico binary

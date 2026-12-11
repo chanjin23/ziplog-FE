@@ -1,0 +1,43 @@
+@import 'tailwindcss';
+
+/* 디자인 토큰. 데모 index.html 의 brand·--seq-*·--nodata 를 옮겼다 (TRD FE14) */
+@theme {
+  --font-sans:
+    'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+
+  --color-brand-50: #eef6ff;
+  --color-brand-100: #cce3fd;
+  --color-brand-200: #9dc8f7;
+  --color-brand-300: #6aabf1;
+  --color-brand-400: #338ced;
+  --color-brand-500: #257de0;
+  --color-brand-600: #1b64be;
+  --color-brand-700: #0f4a96;
+  --color-brand-800: #0e3d7e;
+  --color-brand-900: #0b2f63;
+
+  /* 지도 단계구분도 순차 팔레트 5단계 + 거래 없음 */
+  --color-seq-1: #cce3fd;
+  --color-seq-2: #84b9f3;
+  --color-seq-3: #338ced;
+  --color-seq-4: #1b64be;
+  --color-seq-5: #0e3d7e;
+  --color-nodata: #efefef;
+
+  /* 전세가율 단계 등 상태 색. 색만으로 전달하지 않고 라벨을 함께 쓴다 (FE18) */
+  --color-good: #0aac23;
+  --color-warning: #fbb315;
+  --color-critical: #dc3c3d;
+
+  --color-ink: #191919;
+  --color-ink-2: #666666;
+  --color-plane: #f6f8fb;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-plane);
+    color: var(--color-ink);
+    letter-spacing: -0.01em;
+  }
+}
