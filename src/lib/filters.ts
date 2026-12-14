@@ -229,3 +229,44 @@ export function toBudgetApiParams(b: BudgetFilters, common: FilterQuery): Record
   if (b.bt === 'wolse') p.maxRent = String(b.maxRent);
   return p;
 }
+
+/**
+ * 예산 조건 일부를 바꾼다.
+ * - bt 를 바꾸면 보증금 상한은 새 거래 유형의 기본값으로 돌린다 (전세·월세 기본값이 다르다, §1.5)
+ */
+export function updateBudget(
+  current: BudgetFilters,
+  patch: Partial<BudgetFilters>,
+  meta: BudgetMeta,
+): BudgetFilters {
+  const next = { ...current, ...patch };
+  if (patch.bt !== undefined && patch.bt !== current.bt && patch.maxDep === undefined) {
+    next.maxDep = defaultBudget(meta, patch.bt).maxDep;
+  }
+  return next;
+}
+
+/** 현재 URL 쿼리에서 /budget 전용 키만 새 값으로 바꾼다. 공통 필터 키는 남긴다 */
+export function mergeBudgetSearch(
+  current: URLSearchParams,
+  b: BudgetFilters,
+  meta: BudgetMeta,
+): URLSearchParams {
+  const keys: readonly string[] = BUDGET_KEYS;
+  const next = new URLSearchParams();
+  for (const [key, value] of current) {
+    if (!keys.includes(key)) next.append(key, value);
+  }
+  for (const [key, value] of Object.entries(toBudgetQuery(b, meta))) next.set(key, value);
+  return next;
+}
+
+/** 쿼리 객체 → "?a=1&b=2" (비면 ""). 링크의 search 로 쓴다 */
+export function searchOf(q: Record<string, string | undefined>): string {
+  const s = new URLSearchParams();
+  for (const [key, value] of Object.entries(q)) {
+    if (value !== undefined && value !== '') s.set(key, value);
+  }
+  const qs = s.toString();
+  return qs ? `?${qs}` : '';
+}

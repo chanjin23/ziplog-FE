@@ -2,14 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { mockMeta as meta } from '../mocks/data/meta';
 import {
   defaultFilters,
+  mergeBudgetSearch,
   mergeFilterSearch,
   parseBudget,
   parseFilters,
   pickQuery,
+  searchOf,
   serializeFilters,
   toBudgetApiParams,
   toBudgetQuery,
   toFilterQuery,
+  updateBudget,
   updateFilters,
 } from './filters';
 
@@ -172,4 +175,29 @@ describe('budget', () => {
       maxDeposit: '25000',
     });
   });
+});
+
+describe('updateBudget', () => {
+  const wolse = parseBudget(new URLSearchParams('maxDep=2000'), meta);
+
+  it('bt 변경 : 보증금 상한을 새 거래 유형 기본값으로', () =>
+    expect(updateBudget(wolse, { bt: 'jeonse' }, meta).maxDep).toBe(
+      meta.budgetDefaults.jeonseMaxDeposit,
+    ));
+  it('bt 그대로 : 보증금 상한 유지', () =>
+    expect(updateBudget(wolse, { maxRent: 50 }, meta).maxDep).toBe(2000));
+});
+
+describe('mergeBudgetSearch', () => {
+  it('예산 키만 바꾸고 공통 필터 키는 남긴다, 기본값은 생략', () => {
+    const current = new URLSearchParams('size=r15&bt=jeonse&maxDep=20000');
+    const b = parseBudget(new URLSearchParams('maxRent=50'), meta);
+    expect(mergeBudgetSearch(current, b, meta).toString()).toBe('size=r15&maxRent=50');
+  });
+});
+
+describe('searchOf', () => {
+  it('빈 값은 빼고 ? 를 붙인다', () =>
+    expect(searchOf({ deal: 'wolse', dep: undefined, size: '' })).toBe('?deal=wolse'));
+  it('비면 빈 문자열', () => expect(searchOf({})).toBe(''));
 });

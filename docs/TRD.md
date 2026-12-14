@@ -2,7 +2,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 상태 | Draft (아키텍처 결정 절만 작성). 앱 스켈레톤 반영 (2026-12-09) |
+| 상태 | Draft (아키텍처 결정 절만 작성). 앱 스켈레톤 반영 (2026-12-09), 화면 1차 구현 반영 (2026-12-14) |
 | 작성일 | 2026-12-08 |
 | 범위 | FE 앱 구조, 빌드·개발 환경, 라우팅·상태 관리, API 연동, 지도·차트, 품질 기준 |
 | 스택 | Vite + React + TypeScript / React Router / TanStack Query / Tailwind CSS v4 / d3-geo / MSW(개발용) |
@@ -74,6 +74,9 @@ ziplog-FE/
 | FE19 | 운영용 재수집 화면은 **MVP 범위 밖** | PRD 에 해당 화면이 없고, BE TRD §1.3 도 수동 재수집 API 를 인증과 함께 2차 개발로 둔다. 2차에서 어디에 둘지는 FE-O4 |
 | FE20 | Git·PR 규칙은 **BE 와 같다** (`CLAUDE.md` Git 절). PR 템플릿은 BE 것에서 "DB 변경"을 빼고 "화면 변경(스크린샷)"을 넣는다. CI 는 PR 마다 `npm ci → lint → typecheck → test → build` | 1인 프로젝트에서 두 레포 규칙이 다르면 헷갈리기만 한다 |
 | FE21 | `demo/` 는 **그대로 둔다**. 앱은 레포 루트(`src/`, `package.json`)에 만들고 `demo/` 는 빌드·린트·타입체크 대상에서 뺀다 | 실제 앱 구현 중 화면·규칙을 대조하는 기준이다. 삭제 여부는 FE-O5 |
+| FE22 | URL 에 `dep` 가 없을 때 필터 바의 보증금 칩 선택 표시는 **화면이 받은 응답의 `dep`(`wolse.trendDep`)** 를 쓴다. 화면이 `useReportAppliedDep` 로 알리고 필터 바가 `useAppliedDep` 로 읽는다 (React Context). URL 에는 쓰지 않는다 | 기본 구간은 서버가 정한다(API7·API21). FE 가 4.2 건수로 다시 고르면 FE10 위반이고, URL 에 써 넣으면 기본값 생략 규칙(§1.5)이 깨진다 |
+| FE23 | 건물 목록(4.8)·거래 내역(4.11)의 페이지·정렬·거래 탭은 **화면 안 상태**로 두고 URL 에 넣지 않는다. "더 보기" 는 TanStack Query `useInfiniteQuery` 로 이어 받는다 | PRD §7.1 의 공유 대상은 필터·조건이다. 페이지 번호까지 URL 에 넣으면 공유 링크가 중간 페이지에서 열린다 |
+| FE24 | 경계 GeoJSON 이 정해지기 전(FE-O1)까지 지도는 데모와 같은 **타일 단계구분도**(구: 지리 배치 타일 `features/map/guTiles.ts`, 동: 법정동코드 순 격자)로 그린다. 색 구간·해칭·범례·툴팁·키보드 조작은 FE12 그대로이고, 경계 파일이 생기면 `ChoroplethMap` 의 도형 그리기만 d3-geo 로 바꾼다. d3-geo 는 그때 설치한다 | 경계 파일 출처·라이선스가 정해지지 않았다. 지도 외 화면 구현을 막지 않는다 |
 
 ### 1.3 실행 흐름
 
@@ -199,7 +202,7 @@ sequenceDiagram
 
 | ID | 이슈 | 확인 방법 |
 |---|---|---|
-| FE-O1 | 서울 구·법정동 경계 GeoJSON 출처와 라이선스, TopoJSON 변환 여부 (PRD P-O5) | 공개 데이터 조사 후 파일 크기 측정 |
+| FE-O1 | 서울 구·법정동 경계 GeoJSON 출처와 라이선스, TopoJSON 변환 여부 (PRD P-O5). 그 전까지는 타일 지도 (FE24) | 공개 데이터 조사 후 파일 크기 측정 |
 | FE-O2 | BE 가 springdoc 을 도입하면 `openapi-typescript` 로 타입 자동 생성 전환 | BE API 구현 시 결정 |
 | FE-O3 | 컴포넌트 테스트·E2E(Playwright) 도입 시점 | MVP 출시 전 회귀가 잦으면 도입 |
 | FE-O4 | 2차 관리자 기능(수동 재수집, BE TRD §1.3) 화면을 이 SPA 에 둘지 별도로 둘지 | 2차 인증 설계 시 |
@@ -211,4 +214,5 @@ sequenceDiagram
 
 - **BE 레포** (이 작업에서는 수정하지 않음): `docs/PRD.md`·`docs/TRD.md` 의 "관련 문서" 에 FE TRD 링크 추가
 - ~~**앱 초기 설정 PR** (`chore/init-app`)~~ 반영: Vite·TS·ESLint·Prettier·Vitest·Tailwind 설정, `.nvmrc`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/workflows/pull-request.yml`, `CLAUDE.md` 명령어 절, 앱 스켈레톤(라우트·필터·API 훅·MSW meta/구 목록/동 검색)
-- **다음**: 화면별 구현과 MSW 가짜 데이터 확장(데모 `buildData()` 이식), `docs/screens.md` 작성 (§1.7), d3-geo 는 지도 구현 때 설치
+- ~~화면별 구현과 MSW 가짜 데이터 확장~~ 반영 (`feat/screens`): 6개 화면, 화면 API 4.1~4.12 MSW 핸들러(데모 `buildData()`·집계 이식, `src/mocks/data/`), FE22~FE24
+- **다음**: 경계 GeoJSON 확정 후 d3-geo 지도 (FE-O1, FE24), `docs/screens.md` 작성 (§1.7), BE API 구현 후 `npm run dev` 로 실제 연동 확인
