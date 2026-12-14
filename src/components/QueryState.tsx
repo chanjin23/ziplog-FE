@@ -52,6 +52,14 @@ export function QueryState<T>({ query, children }: QueryStateProps<T>) {
     );
   }
 
+  // 필터를 바꿔 새 결과를 받는 동안은 이전 결과를 흐리게 보인다 (keepPreviousData)
+  if (query.isPlaceholderData) {
+    return (
+      <div aria-busy="true" className="opacity-60 transition-opacity">
+        {children(query.data)}
+      </div>
+    );
+  }
   return children(query.data);
 }
 

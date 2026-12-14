@@ -2,7 +2,7 @@
 
 ziplog 의 프론트엔드. 서울 지역별 실거래가(매매·전세·월세)를 지도·목록·카드로 보여 주는 SPA.
 
-- 현재 단계: **앱 스켈레톤** (라우트·필터·API 훅·MSW). 화면은 `/map` 순위 목록만 동작하고 나머지는 자리만 있다. BE API 는 미구현이라 `dev:mock` 으로 개발
+- 현재 단계: **화면 1차 구현** (랜딩·시세 지도·구·동·건물·예산 6개 화면, 화면 API 전부 MSW). 지도는 경계 GeoJSON 대신 타일 단계구분도 (TRD FE24, FE-O1). BE API 는 미구현이라 `dev:mock` 으로 개발
 - 스택: Vite, React, TypeScript(strict), React Router, TanStack Query, Tailwind CSS v4, d3-geo, MSW(개발용). Node 24, npm
 - 결정 근거·대안: `docs/TRD.md` (결정 FE1~, 열린 이슈 FE-O1~)
 
@@ -25,11 +25,11 @@ ID 접두사가 문서마다 다르다: PRD 기능 `F1~`, BE TRD `A1~`, API `API
 | 경로 | 내용 |
 |---|---|
 | `src/api/` | `client.ts`(fetch 래퍼·`ApiError`), `types.ts`(API.md 타입), `queries.ts`(엔드포인트별 쿼리 훅), `meta.ts`(`useMeta`) |
-| `src/lib/` | 순수 함수 + 테스트: `filters`(URL ↔ 필터), `format`(금액), `colorBins`(지도 색 구간), `sort` |
-| `src/features/` | 화면 간 공유 덩어리. `filters/useFilters` |
-| `src/components/` | 공용 UI: `AppLayout`, `FilterBar`, `Chip`, `QueryState`(로딩·에러·404), `MetaGate`, `RouteError` |
+| `src/lib/` | 순수 함수 + 테스트: `filters`(URL ↔ 필터·예산), `format`(금액·월·면적), `colorBins`(지도 색 구간), `sort`, `naver`(검색 링크) |
+| `src/features/` | 화면 간 공유 덩어리. `filters`(useFilters·useBudget·적용 보증금 구간), `map`(단계구분도·순위 목록), `trend`(24개월 추이), `deal-cards`(매매·전세·월세 카드), `ref-info`(전세가율·월 부담액), `search`(동 검색) |
+| `src/components/` | 공용 UI: `AppLayout`, `FilterBar`, `Chip`, `Segmented`, `Card`, `PageHeader`, `Breadcrumb`, `NaverLink`, `SampleBadge`, `QueryState`(로딩·에러·404), `MetaGate`, `RouteError` |
 | `src/pages/` | 라우트 하나당 하나. 라우트 정의는 `src/router.tsx` |
-| `src/mocks/` | MSW 핸들러 + 가짜 데이터 (`data/regions.json` 은 데모에서 추출한 실제 법정동) |
+| `src/mocks/` | MSW 핸들러 + 가짜 데이터. `data/trades.ts`(데모 `buildData()` 이식), `data/aggregate.ts`(가짜 서버 집계), `data/regions.json`(데모에서 추출한 실제 법정동) |
 | `public/geo/` | 구·동 경계 GeoJSON 자리 (FE-O1) |
 
 ## 명령어

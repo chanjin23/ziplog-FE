@@ -33,3 +33,34 @@ export function formatPercent(ratio: number | null): string {
 export function formatCount(count: number): string {
   return `${num.format(count)}건`;
 }
+
+/** 월. "2026-10" → "2026.10" */
+export function formatYm(ym: string): string {
+  return ym.replace('-', '.');
+}
+
+/** 좁은 축 라벨용 월. "2026-10" → "26.10" */
+export function formatYmShort(ym: string): string {
+  return ym.slice(2).replace('-', '.');
+}
+
+/** 계약일. "2026-10-12" → "2026.10.12" */
+export function formatDate(date: string): string {
+  return date.replaceAll('-', '.');
+}
+
+/** 전용면적. 33.1 → "33.10㎡" (API 는 소수 둘째 자리) */
+export function formatArea(area: number): string {
+  return `${area.toFixed(2)}㎡`;
+}
+
+/**
+ * 면적 구간 (하한 초과 · 상한 이하, null 은 제한 없음).
+ * (26, 36) → "26~36㎡", (null, 26) → "~26㎡", (50, null) → "50㎡~"
+ */
+export function formatAreaRange(min: number | null, max: number | null): string {
+  if (min === null && max === null) return '전체 면적';
+  if (min === null) return `~${max}㎡`;
+  if (max === null) return `${min}㎡~`;
+  return `${min}~${max}㎡`;
+}
