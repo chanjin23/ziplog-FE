@@ -16,6 +16,7 @@ PRD·API 문서는 **BE 레포에만** 있다. 복사하지 말고 아래 경로
 | API 계약 | `../ziplog-BE/docs/API.md` | API 호출·타입 작성 전. 결정 API1~ |
 | 서버 아키텍처 | `../ziplog-BE/docs/TRD.md` | 배포·연동 구조 확인 시. 결정 A1~ |
 | FE 기술 결정 | `docs/TRD.md` | 구조·라이브러리·규칙 판단 시 |
+| 배포 (Vercel ↔ OCI) | `docs/deploy.md` | 배포·`vercel.json`·API 연결 문제 확인 시 |
 | 화면 데모 | `demo/README.md`, `demo/index.html` | 화면 구성·필터·URL 규칙 대조 |
 
 ID 접두사가 문서마다 다르다: PRD 기능 `F1~`, BE TRD `A1~`, API `API1~`, FE TRD `FE1~`.
