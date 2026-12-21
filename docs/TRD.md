@@ -196,7 +196,8 @@ sequenceDiagram
 | 항목 | 넘긴 곳 |
 |---|---|
 | 화면별 구성·상태(로딩·빈 값·표본 부족) 명세 | `docs/screens.md` (구현 시작 시 작성. 그 전에는 `demo/README.md` 의 화면 ↔ PRD 표) |
-| 백엔드 배포·`/api` 공개(HTTPS·nginx) | BE `docs/sdd/005-deploy.md`. FE 쪽 설정은 레포 루트 `vercel.json` (FE3) |
+| FE 배포 절차·Vercel 설정·문제 해결 | `docs/deploy.md`. 설정 파일은 레포 루트 `vercel.json` (FE3) |
+| 백엔드 배포·`/api` 공개(HTTPS·nginx) | BE `docs/sdd/005-deploy.md` |
 
 ### 1.8 열린 이슈
 
