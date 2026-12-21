@@ -55,8 +55,8 @@ ziplog-FE/
 |---|---|---|
 | FE1 | **Vite + React + TypeScript(strict) SPA**. SSR(Next.js 등)은 쓰지 않는다 | PRD 에 검색 노출 요구가 없다. SSR 은 Node 서버 운영이 하나 늘어난다. BE TRD A1 도 Vite 전제 |
 | FE2 | 패키지 매니저는 **npm**, `package-lock.json` 커밋. Node 는 **24(LTS)** 로 `.nvmrc`·`engines` 고정 | Node 에 포함되어 별도 설치·CI 단계가 없다. 의존성이 적어 pnpm 의 엄격성 이점이 작다 (§1.4) |
-| FE3 | 운영은 FE 정적 파일과 `/api` 를 **같은 도메인**에서 서비스한다 (nginx 가 `/api` 를 ziplog-api 로 프록시). 로컬은 **Vite dev server 프록시** | 같은 출처라 BE 에 CORS 설정이 필요 없다. 컨테이너 정의는 배포 TRD 로 넘긴다 (§1.7) |
-| FE4 | 라우팅은 **React Router 히스토리 모드**. 경로는 데모에서 `#` 만 뺀다: `/`, `/map`, `/gu/:sggCd`, `/dong/:bjdCd`, `/building/:buildingId`, `/budget`. 없는 경로·없는 ID 는 **404 페이지** | 공유 링크가 깔끔하다. nginx `try_files … /index.html` 한 줄로 해결된다. 데모는 잘못된 ID 를 홈으로 보냈는데, 공유 링크가 깨진 걸 사용자가 알 수 없다 |
+| FE3 | 운영은 FE 정적 파일과 `/api` 를 **같은 도메인**에서 서비스한다. FE 는 **Vercel** 에 배포하고 `vercel.json` rewrites 가 `/api/*` 를 OCI 의 ziplog-api(nginx)로 넘긴다 (BE SDD-005 D8). 로컬은 **Vite dev server 프록시** | 같은 출처라 BE 에 CORS 설정이 필요 없다. 백엔드 주소가 바뀌어도 `vercel.json` 한 곳만 고친다. BE 요청 제한이 Vercel IP 기준이 되는 문제는 BE SDD-005 O1 |
+| FE4 | 라우팅은 **React Router 히스토리 모드**. 경로는 데모에서 `#` 만 뺀다: `/`, `/map`, `/gu/:sggCd`, `/dong/:bjdCd`, `/building/:buildingId`, `/budget`. 없는 경로·없는 ID 는 **404 페이지** | 공유 링크가 깔끔하다. `vercel.json` 의 `/(.*)` → `/index.html` rewrite 한 줄로 해결된다 (정적 파일이 있으면 파일이 먼저). 데모는 잘못된 ID 를 홈으로 보냈는데, 공유 링크가 깨진 걸 사용자가 알 수 없다 |
 | FE5 | 필터 상태의 원천은 **URL 쿼리 하나**. 데모의 `readFilters`·`hrefOf` 규칙을 순수 함수 `parseFilters` / `serializeFilters` (`src/lib/filters.ts`) 로 옮기고 `useFilters()` 훅으로 감싼다. 전역 상태·URL 상태 라이브러리는 쓰지 않는다 | PRD §7.1·P12 (조건을 URL 로 공유). 파라미터 이름·값이 API 와 같아서(API2) 정규화한 쿼리를 그대로 API 에 넘긴다. 규칙은 §1.5 |
 | FE6 | 서버 상태는 **TanStack Query**. 쿼리 키는 `[엔드포인트, 정규화된 파라미터]`. 호출은 `fetch` 래퍼 하나(`src/api/client.ts`)로 하고 에러 응답 `{code, message}` 를 `ApiError` 로 바꾼다. axios 는 쓰지 않는다 | 데이터는 정기 수집 주기로만 바뀌어 `staleTime` 을 길게 둘 수 있다. 같은 필터로 화면을 오갈 때 재요청이 없다 |
 | FE7 | ETag 는 직접 다루지 않고 **브라우저 HTTP 캐시**에 맡긴다 | 브라우저가 `If-None-Match` 를 자동으로 붙인다. 서버 캐시 키가 데이터 기준일이라(API.md 캐싱 절) FE 가 할 일이 없다 |
@@ -196,7 +196,7 @@ sequenceDiagram
 | 항목 | 넘긴 곳 |
 |---|---|
 | 화면별 구성·상태(로딩·빈 값·표본 부족) 명세 | `docs/screens.md` (구현 시작 시 작성. 그 전에는 `demo/README.md` 의 화면 ↔ PRD 표) |
-| FE 컨테이너(nginx) 정의, `/api` 프록시 설정, 배포 절차 | 배포 TRD (BE TRD §1.5 와 같은 문서) |
+| 백엔드 배포·`/api` 공개(HTTPS·nginx) | BE `docs/sdd/005-deploy.md`. FE 쪽 설정은 레포 루트 `vercel.json` (FE3) |
 
 ### 1.8 열린 이슈
 
